@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Xé Túi Mù — Random Mystery Bag</title>
+  <style>
+    :root{--accent:#ff6b6b;--bg:#0f1724;color:#0b1020}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:linear-gradient(180deg,#f8fafc,white);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:980px;background:linear-gradient(180deg,#fff,#fbfbff);border-radius:12px;box-shadow:0 8px 30px rgba(15,23,42,.12);overflow:hidden;display:grid;grid-template-columns:1fr 380px}
+    .main{padding:28px}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:#505b6a}
+    .bag-area{display:flex;flex-direction:column;align-items:center;gap:16px}
+    .bag{width:260px;height:260px;background:#f3f4f6;border-radius:18px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+    .bag img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.12}
+    .bag .cover{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px}
+    .bag .bag-image{width:180px;height:160px;object-fit:contain}
+    .controls{display:flex;gap:10px}
+    button{background:var(--accent);color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;color:var(--accent);border:2px solid rgba(255,107,107,.14)}
+    .sidebar{background:#0b1020;color:white;padding:18px}
+    .sidebar h3{margin-top:0}
+    .list{margin-top:12px;max-height:56vh;overflow:auto}
+    .item{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,.02);margin-bottom:8px}
+    .thumb{width:56px;height:48px;object-fit:cover;border-radius:6px;background:#fff}
+    .item strong{font-size:14px}
+    .item small{display:block;color:#cbd5e1}
+    .edit-row{margin-top:10px;display:flex;gap:8px}
+    input[type=text]{padding:8px;border-radius:8px;border:1px solid #e6e9ef;flex:1}
+    .file{display:flex;gap:8px;align-items:center}
+    label.file-btn{background:#111827;color:white;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .result{margin-top:16px;background:linear-gradient(180deg,#fff,#fafafa);padding:14px;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+    .reveal{display:flex;gap:12px;align-items:center}
+    .reveal img{width:120px;height:90px;object-fit:cover;border-radius:8px}
+    .small{font-size:13px;color:#6b7280}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .import-export{display:flex;gap:8px}
+    textarea{width:100%;height:120px;padding:8px;border-radius:8px;border:1px solid #e6e9ef}
+    footer{font-size:12px;color:#64748b;margin-top:10px}
+    /* rip animation */
+    .rip-anim{animation:rip .9s ease forwards}
+    @keyframes rip{0%{transform:translateY(8px) scale(.98);opacity:0}50%{transform:translateY(-12px) scale(1.02);opacity:1}100%{transform:translateY(0) scale(1)}}
+    @media (max-width:900px){.app{grid-template-columns:1fr}.sidebar{order:2}}
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Xé Túi Mù</h1>
+          <p class="lead">Tạo trang quà ngẫu nhiên — thay ảnh, sửa kết quả, lưu cục bộ. (Đưa lên GitHub Pages để chạy online)</p>
+        </div>
+        <div class="import-export">
+          <button id="exportBtn" class="ghost">Xuất JSON</button>
+          <button id="importBtn" class="ghost">Nhập JSON</button>
+        </div>
+      </div>
+
+      <section class="bag-area">
+        <div class="bag" id="bag">
+          <img class="bg" id="pageBg" src="" alt="background" />
+          <div class="cover">
+            <img src="https://raw.githubusercontent.com/trongnhan-sample-assets/main/mystery-bag.png" class="bag-image" id="bagImg" alt="bag">
+            <div class="controls">
+              <button id="ripBtn">Xé túi</button>
+              <button id="pickBtn" class="ghost">Chọn ngẫu nhiên</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result" id="resultBox" aria-live="polite" style="display:none">
+          <div class="reveal">
+            <img id="resultImg" src="" alt="prize image">
+            <div>
+              <strong id="resultName">Phần thưởng</strong>
+              <div class="small" id="resultText">Mô tả/ghi chú</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button id="againBtn" class="ghost">Quay lại</button>
+            <button id="saveAsFixed">Chốt kết quả</button>
+          </div>
+        </div>
+
+      </section>
+
+      <footer>
+        Lưu ý: thay ảnh và dữ liệu sẽ lưu vào trình duyệt (localStorage). Để chia sẻ online, up file này lên GitHub repo và bật GitHub Pages (branch main / root).
+      </footer>
+    </main>
+
+    <aside class="sidebar">
+      <h3>Quản trị túi</h3>
+      <div class="file">
+        <label class="file-btn">Chọn ảnh nền<input id="bgInput" type="file" accept="image/*" style="display:none"></label>
+        <label class="file-btn">Chọn ảnh túi<input id="bagInput" type="file" accept="image/*" style="display:none"></label>
+      </div>
+
+      <div class="edit-row">
+        <input id="nameInput" type="text" placeholder="Tên phần thưởng">
+        <input id="noteInput" type="text" placeholder="Ghi chú / kết quả">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <label class="file-btn">Thêm ảnh<input id="prizeImgInput" type="file" accept="image/*" style="display:none"></label>
+        <button id="addPrize">Thêm</button>
+      </div>
+
+      <div class="list" id="prizeList" aria-live="polite"></div>
+
+      <div style="margin-top:8px">
+        <button id="clearBtn" class="ghost">Xóa tất cả</button>
+      </div>
+
+      <h4 style="margin-top:12px">Nhập / Xuất dữ liệu</h4>
+      <textarea id="jsonArea" placeholder='Dán JSON tại đây để nhập hoặc nhấn "Nhập JSON"'></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="loadFromTextarea" class="ghost">Áp dụng JSON</button>
+        <button id="downloadJson">Tải JSON</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    // Simple app state stored in localStorage
+    const STORAGE_KEY = 'mystery_bag_data_v1';
+    const defaultState = {
+      bg: '',
+      bagImg: 'https://raw.githubusercontent.com/trongnhan-sample-assets/main/mystery-bag.png',
+      prizes: [
+        {name:'Quà A', note:'Giải Nhỏ', img:''},
+        {name:'Quà B', note:'Giải Trung', img:''},
+        {name:'Quà C', note:'Giải Lớn', img:''}
+      ]
+    };
+
+    function readState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return structuredClone(defaultState);
+        return JSON.parse(raw);
+      }catch(e){console.error(e);return structuredClone(defaultState)}
+    }
+    function writeState(s){localStorage.setItem(STORAGE_KEY, JSON.stringify(s));}
+
+    let state = readState();
+
+    // Elements
+    const pageBg = document.getElementById('pageBg');
+    const bagImg = document.getElementById('bagImg');
+    const prizeList = document.getElementById('prizeList');
+    const nameInput = document.getElementById('nameInput');
+    const noteInput = document.getElementById('noteInput');
+    const prizeImgInput = document.getElementById('prizeImgInput');
+    const bgInput = document.getElementById('bgInput');
+    const bagInput = document.getElementById('bagInput');
+    const ripBtn = document.getElementById('ripBtn');
+    const pickBtn = document.getElementById('pickBtn');
+    const resultBox = document.getElementById('resultBox');
+    const resultImg = document.getElementById('resultImg');
+    const resultName = document.getElementById('resultName');
+    const resultText = document.getElementById('resultText');
+    const againBtn = document.getElementById('againBtn');
+    const addPrizeBtn = document.getElementById('addPrize');
+    const clearBtn = document.getElementById('clearBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const jsonArea = document.getElementById('jsonArea');
+    const loadFromTextarea = document.getElementById('loadFromTextarea');
+    const downloadJson = document.getElementById('downloadJson');
+    const saveAsFixed = document.getElementById('saveAsFixed');
+
+    function render(){
+      pageBg.src = state.bg || '';
+      bagImg.src = state.bagImg || '';
+      prizeList.innerHTML = '';
+      state.prizes.forEach((p, idx)=>{
+        const row = document.createElement('div');
+        row.className = 'item';
+        row.innerHTML = `
+          <img class="thumb" src="${p.img||'data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=56 height=48></svg>'}" />
+          <div style="flex:1">
+            <strong>${escapeHtml(p.name)}</strong>
+            <small>${escapeHtml(p.note)}</small>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="ghost" data-idx="${idx}" data-action="edit">Sửa</button>
+            <button class="ghost" data-idx="${idx}" data-action="del">Xóa</button>
+          </div>
+        `;
+        prizeList.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s){return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+
+    // add / edit prize
+    let pendingImgData = null;
+    prizeImgInput.addEventListener('change', e=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const r = new FileReader();
+      r.onload = ()=>{pendingImgData = r.result;}
+      r.readAsDataURL(f);
+    });
+
+    addPrizeBtn.addEventListener('click', ()=>{
+      const name = nameInput.value.trim()||'Phần Thưởng';
+      const note = noteInput.value.trim()||'';
+      const newPrize = {name, note, img: pendingImgData||''};
+      state.prizes.push(newPrize);
+      pendingImgData = null; prizeImgInput.value = '';
+      nameInput.value = noteInput.value = '';
+      writeState(state); render();
+    });
+
+    prizeList.addEventListener('click', e=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const action = btn.dataset.action;
+      if(action==='del'){ state.prizes.splice(idx,1); writeState(state); render(); }
+      if(action==='edit'){
+        const p = state.prizes[idx];
+        const newName = prompt('Tên phần thưởng:', p.name); if(newName===null) return;
+        const newNote = prompt('Ghi chú/kết quả:', p.note); if(newNote===null) return;
+        p.name = newName; p.note = newNote; writeState(state); render();
+      }
+    });
+
+    // bg and bag image
+    bgInput.addEventListener('change', e=>{ handleImageFile(e.target.files[0], data=>{ state.bg = data; writeState(state); render(); }); });
+    bagInput.addEventListener('change', e=>{ handleImageFile(e.target.files[0], data=>{ state.bagImg = data; writeState(state); render(); }); });
+
+    function handleImageFile(file, cb){ if(!file) return; const r = new FileReader(); r.onload = ()=>cb(r.result); r.readAsDataURL(file); }
+
+    // picking logic
+    function pickRandom(){ if(!state.prizes.length) return null; const idx = Math.floor(Math.random()*state.prizes.length); return {idx, prize:state.prizes[idx]}; }
+
+    pickBtn.addEventListener('click', ()=>{ const chosen = pickRandom(); if(!chosen) return alert('Chưa có phần thưởng nào'); showResult(chosen.prize); });
+
+    function showResult(p){ resultImg.src = p.img||''; resultName.textContent = p.name||'Không tên'; resultText.textContent = p.note||''; resultBox.style.display = 'block'; resultBox.classList.add('rip-anim'); }
+    againBtn.addEventListener('click', ()=>{ resultBox.style.display='none'; });
+
+    ripBtn.addEventListener('click', ()=>{
+      // rip effect then show a random prize
+      bagImg.classList.add('rip-anim');
+      setTimeout(()=>{ bagImg.classList.remove('rip-anim'); const chosen = pickRandom(); if(!chosen) return alert('Chưa có phần thưởng'); showResult(chosen.prize); }, 700);
+    });
+
+    // import/export
+    exportBtn.addEventListener('click', ()=>{ jsonArea.value = JSON.stringify(state, null, 2); alert('JSON đã được đặt vào ô bên dưới. Bạn có thể sao chép để lưu.') });
+    importBtn.addEventListener('click', ()=>{ try{ const obj = JSON.parse(jsonArea.value); if(!obj || !Array.isArray(obj.prizes)) throw new Error('JSON không hợp lệ'); state = obj; writeState(state); render(); alert('Đã nhập dữ liệu.'); }catch(e){alert('Lỗi khi nhập JSON: '+e.message)} });
+    loadFromTextarea.addEventListener('click', ()=>importBtn.click());
+    downloadJson.addEventListener('click', ()=>{ const dataStr = 'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(state)); const a=document.createElement('a'); a.href=dataStr; a.download='mystery_bag.json'; document.body.appendChild(a); a.click(); a.remove(); });
+
+    clearBtn.addEventListener('click', ()=>{ if(confirm('Xóa toàn bộ phần thưởng?')){ state.prizes = []; writeState(state); render(); } });
+
+    // initial render
+    render();
+
+    // helpful: allow paste JSON
+    window.addEventListener('paste', e=>{
+      const txt = (e.clipboardData||window.clipboardData).getData('text');
+      try{ const obj = JSON.parse(txt); if(obj && obj.prizes) { if(confirm('Dò thấy JSON hợp lệ trong clipboard. Áp dụng?')){ state = obj; writeState(state); render(); } } }catch(_){ }
+    });
+
+  </script>
+</body>
+</html>
